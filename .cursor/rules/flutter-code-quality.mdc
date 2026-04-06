@@ -1,0 +1,35 @@
+---
+description: Flutter/Dart production quality — UI, style, tests, safety
+globs: "**/*.dart"
+alwaysApply: false
+---
+
+# Flutter and Dart quality
+
+- **Analyzer**: Honor `analysis_options.yaml` and `package:flutter_lints`. Fix or narrow `// ignore:` with a comment; do not silence rules project-wide without a team decision.
+- **Widgets**: Use `const` where possible. Split large `build` trees into private widgets or methods. Pass data down; avoid storing redundant state derivable from parent or provider.
+- **Lists and keys**: Use `ListView.builder` (or slivers) for long lists. Give stable `ValueKey` / `ObjectKey` when list order or identity changes to preserve state correctly.
+- **Resources**: Centralize colors, typography, and spacing in `ThemeData` or shared style objects. Prefer `intl`/ARB for user-visible strings once localization is enabled.
+- **Accessibility**: Provide `Semantics` or `semanticLabel` where icons and gestures lack visible text.
+- **Memory**: `dispose()` controllers, `AnimationController`s, and listeners created in `State`. Avoid starting timers or streams without teardown.
+- **Logging**: Prefer a logger (or `dart:developer` `log`) over `print` in code paths that ship to production.
+- **Testing**: Unit-test pure domain and repository logic; widget-test critical flows with fake implementations; golden tests only if the team adopts them consistently.
+
+```dart
+// ❌ BAD — logic and I/O in build
+@override
+Widget build(BuildContext context) {
+  fetchUser(); // async side effect
+  return Text(isLoading ? '...' : user!.name); // nullable hazard
+}
+
+// ✅ GOOD — declarative UI driven by state the controller already updated
+@override
+Widget build(BuildContext context) {
+  if (vm.isLoading) return const CircularProgressIndicator();
+  final err = vm.errorMessage;
+  if (err != null) return ErrorView(message: err);
+  final u = vm.user;
+  return u != null ? Text(u.name) : const SizedBox.shrink();
+}
+```

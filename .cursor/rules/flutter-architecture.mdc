@@ -1,0 +1,23 @@
+---
+alwaysApply: true
+---
+# Flutter architecture
+
+- **Feature-first layout**: Prefer `lib/features/<feature>/` with clear boundaries (for example `data/`, `domain/`, `presentation/`) plus `lib/core/` for shared primitives. Avoid a flat `lib/` dump as the app grows.
+- **Dependency rule**: UI and coordinators depend on abstractions (repositories, use cases), not on HTTP clients or SDKs directly. Domain stays free of `BuildContext`, Flutter widgets, and `dart:io` where possible.
+- **Repositories**: One place per aggregate to read/write remote, local, and cache. Map DTOs to domain models at the edge; do not leak API JSON shapes into widgets.
+- **State and side effects**: Keep business rules and transformations out of `build()`. Orchestration (load, refresh, submit) lives in notifiers / blocs / controllers / view models—pick one family and use it consistently per feature.
+- **Errors**: Use typed failures or sealed result types; translate to user-visible copy and retry affordances in the presentation layer only.
+- **Async and lifecycle**: Cancel streams and requests when screens dispose; do not assume callbacks still need `setState` after unmount.
+- **Configuration**: Environment-specific values (API base URL, keys) via compile-time defines or injected config—not hard-coded secrets in source control.
+
+```dart
+// ❌ BAD — widget talks to HTTP and parses JSON
+onPressed: () async {
+  final r = await http.get(Uri.parse('https://api.example.com/x'));
+  setState(() => data = jsonDecode(r.body));
+}
+
+// ✅ GOOD — widget delegates; injected controller / cubit / notifier performs I/O
+onPressed: onRefreshItems,
+```
