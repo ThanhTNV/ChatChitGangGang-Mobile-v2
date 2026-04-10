@@ -6,7 +6,7 @@
 |-------|-------|
 | Date | 2026-04-06 |
 | Phase focus | B — Core chat (started) |
-| Agent / author | flutter-dev-from-plan |
+| Agent / author | flutter-plan-progress (session plan) |
 
 ## Phase status (high level)
 
@@ -22,14 +22,16 @@
 
 | Topic | Source | Action for Flutter |
 |--------|--------|---------------------|
-| WebSocket | `docs/keycloak-flutter.md` | `GET /v1/ws?access_token=<token>` → implemented as `ws(s)://host/v1/ws?access_token=` |
-| REST | `docs/keycloak-flutter.md` | `GET /v1/me` (existing) |
+| REST / WS / ingress / `/oauth` issuer | **`docs/api-integration-guide.md`** | Canonical Server-v2 contract: bases, `/v1/*`, 404 when auth off, Keycloak **`/oauth/realms/...`** for Compose |
+| WebSocket | `docs/api-integration-guide.md` §5 | `ws(s)://…/v1/ws?access_token=` — matches `chat_ws_uri.dart` |
+| REST | OpenAPI 0.1.0 (server repo) | `GET /v1/me`, `GET/POST /v1/channels`, `GET …/messages` + cursor — see integration guide §4 |
+| Mobile OIDC | `docs/keycloak-flutter.md` | PKCE; align **`OAUTH_ISSUER`** with JWT **`iss`** (watch **`/oauth`** vs bare `/realms` per integration guide §2) |
 
 ## Today’s objectives
 
-1. ~~Phase B prep: `lib/core/ws/` + connect with token query~~
-2. **Manual E2E:** login + **Refresh profile** + **Chats → Connect** vs running API (WS may 404 until backend ready).
-3. Next: channel list REST/WS contract, message models, composer.
+1. Use **`docs/api-integration-guide.md`** when wiring **`API_BASE_URL`** / **`WS_BASE_URL`** / **`OAUTH_ISSUER`** (direct `localhost:8080` vs ingress `/api`, Keycloak `/oauth`).
+2. **Manual E2E:** sign in → **`GET /v1/me`** (Settings) → **Chats → Connect** `ws…/v1/ws`; capture 401/404/503 per guide §8.
+3. **Implement next:** `GET /v1/channels` UI + message models + first WS event parsing (see **Next session**).
 
 ## Phase A — detailed plan (ordered)
 
@@ -43,6 +45,8 @@
 
 ## Completed today
 
+- [x] **`/flutter-plan-progress`** — Phase **B** detailed breakdown + **What to do next** (this session).
+- [x] **Default OIDC client id** — `AppConfig` **`OAUTH_CLIENT_ID`** default is **`internal-comm-api`**; README / `docs/keycloak-flutter.md` / `docs/keycloak-browser.md` aligned.
 - [x] **`web_socket_channel`** dependency.
 - [x] **`lib/core/ws/chat_ws_uri.dart`** — `http`/`https` base → `ws`/`wss` + `/v1/ws` + `access_token` query.
 - [x] **`lib/core/ws/chat_socket_client.dart`** — connect, disconnect, broadcast **status** + **messages**, exponential backoff reconnect (capped).
@@ -67,6 +71,7 @@
 
 ## Files / areas touched
 
+- `lib/core/config/app_config.dart`, `README.md`, `docs/keycloak-flutter.md`, `docs/keycloak-browser.md`
 - `pubspec.yaml`
 - `lib/core/providers.dart`
 - `lib/core/ws/chat_ws_uri.dart`, `lib/core/ws/chat_socket_client.dart`
@@ -79,6 +84,6 @@
 
 ```text
 flutter pub get
-flutter analyze   # No issues found
+flutter analyze   # No issues found (re-run locally after config/doc edits)
 flutter test      # All tests passed
 ```

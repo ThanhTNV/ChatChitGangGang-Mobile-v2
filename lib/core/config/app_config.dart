@@ -4,6 +4,8 @@ import 'app_flavor.dart';
 ///
 /// Keys: `FLAVOR`, `OAUTH_ISSUER`, `OAUTH_CLIENT_ID`, `OAUTH_REDIRECT`,
 /// `API_BASE_URL`, `WS_BASE_URL`, `LIVEKIT_URL`.
+///
+/// Default **`OAUTH_CLIENT_ID`** is `internal-comm-api` when not passed via `--dart-define`.
 class AppConfig {
   const AppConfig({
     required this.flavor,
@@ -30,7 +32,10 @@ class AppConfig {
     return AppConfig(
       flavor: appFlavorFromString(flavorRaw),
       oauthIssuer: const String.fromEnvironment('OAUTH_ISSUER', defaultValue: ''),
-      oauthClientId: const String.fromEnvironment('OAUTH_CLIENT_ID', defaultValue: ''),
+      oauthClientId: const String.fromEnvironment(
+        'OAUTH_CLIENT_ID',
+        defaultValue: 'internal-comm-api',
+      ),
       oauthRedirect: const String.fromEnvironment(
         'OAUTH_REDIRECT',
         defaultValue: 'com.example.chatchitganggang_mobile://oauthredirect',

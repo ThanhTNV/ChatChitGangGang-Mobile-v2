@@ -14,12 +14,12 @@ A user can have a **valid SSO session** at Keycloak but **no access token** in y
 
 ## Keycloak client (browser / SPA)
 
-1. Create an **OpenID Connect** client (e.g. `internal-comm-web`).
+1. Create an **OpenID Connect** client. The Flutter app defaults to **`internal-comm-api`** for **`OAUTH_CLIENT_ID`**; you can register that same client with **HTTP(S) redirect URIs** for web, or use a dedicated client (e.g. `internal-comm-web`).
 2. **Client type:** public (typical for SPAs) or confidential if you use a **backend-for-frontend (BFF)** that holds secrets.
 3. **Standard flow:** enable **Standard flow** (authorization code).
 4. **PKCE:** required for public clients; enable **Proof Key for Code Exchange**.
 5. **Valid redirect URIs:** exact URLs for your app (e.g. `http://localhost:3000/*`, production `https://app.example.com/*`).
-6. **Web origins:** add your SPA origin(s) for CORS when using the Keycloak JS adapter against Keycloak endpoints from the browser.
+6. **Web origins:** add your SPA origin(s) for CORS when the **browser** calls Keycloak directly — required for **Flutter web** (Dio `XMLHttpRequest` / `fetch` to discovery + token endpoints), not only for the Keycloak JS adapter.
 7. **Refresh tokens:** if you need long-lived sessions without redirecting the user, enable **Client → OpenID Connect Compatibility Modes** options as needed (e.g. use refresh tokens for SPAs) and prefer **refresh token rotation** in production.
 
 Align **`KEYCLOAK_AUDIENCE`** on the API with your token’s **`aud`** or **`azp`** — same rules as in [keycloak-flutter.md](./keycloak-flutter.md).
@@ -80,3 +80,15 @@ If the SPA is served from a **different origin** than the Go API (e.g. `localhos
 - Add CORS in the Go server in a follow-up change.
 
 Keycloak admin console (local compose): `http://localhost:8090` — see [keycloak-flutter.md](./keycloak-flutter.md).
+
+## Troubleshooting: `DioException [connection error]` / `XMLHttpRequest onError` (Flutter web)
+
+This almost always means the **browser** blocked or failed a cross-origin call to Keycloak before Dio could read a normal HTTP response.
+
+1. **Set Web origins on the Keycloak client** (`internal-comm-api` or whatever **`OAUTH_CLIENT_ID`** you use). Add the **exact origin** where Flutter web is served — **scheme + host + port**, no path, no trailing slash:
+   - Example: app at `http://localhost:12345` → Web origins: `http://localhost:12345`
+   - **`http://localhost:12345` and `http://127.0.0.1:12345` are different origins** — add the one that matches the URL bar when you open the app.
+2. **Valid redirect URIs** must include your **`OAUTH_REDIRECT`** URL (the page Keycloak returns to with `?code=...`). You can use a trailing `*` if your client allows patterns (e.g. `http://localhost:12345/*`).
+3. **Confirm in DevTools:** open **Network**; retry sign-in. A failed **OPTIONS** or **GET** to `.../.well-known/openid-configuration` with a CORS message in the console confirms missing/wrong Web origins.
+4. **Mixed content:** an **`https://`** app must not call an **`http://`** Keycloak URL (browser blocks). Use HTTPS for both or develop with HTTP for both.
+5. If Keycloak is correct but the error happens on **`API_BASE_URL`** instead, that is **API CORS** (see *Cross-origin notes* above), not Keycloak Web origins.

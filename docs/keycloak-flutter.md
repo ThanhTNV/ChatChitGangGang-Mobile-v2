@@ -13,7 +13,7 @@ This backend validates **JWT access tokens** from Keycloak using **JWKS** (`KEYC
 
 ## Keycloak client (Flutter / public)
 
-1. Create a **realm** and an **OpenID Connect** client (e.g. `internal-comm-mobile`).
+1. Create a **realm** and an **OpenID Connect** client (e.g. **`internal-comm-api`**, matching this app’s default **`OAUTH_CLIENT_ID`**).
 2. **Access type:** public (or confidential if you use a secret — not typical for mobile).
 3. **Standard flow:** enable Authorization Code with PKCE (recommended for Flutter).
 4. **Valid redirect URIs:** your app scheme / loopback for dev.
